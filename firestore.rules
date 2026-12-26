@@ -1,0 +1,276 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared primitive helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(cat) {
+      return cat is string && cat in [
+        'MAKANAN', 'TRANSPORT', 'BELANJA', 'TAGIHAN', 'HUNIAN',
+        'KESEHATAN', 'HIBURAN', 'PENDIDIKAN', 'CICILAN', 'LAINNYA'
+      ];
+    }
+
+    function isValidIncomeCategory(cat) {
+      return cat is string && cat in [
+        'GAJI', 'BONUS', 'FREELANCE', 'BISNIS', 'INVESTASI', 'HADIAH'
+      ];
+    }
+
+    function isValidSpendingType(t) {
+      return t is string && t in ['KEBUTUHAN', 'KEINGINAN', 'WAJIB'];
+    }
+
+    function isValidPaymentMethod(m) {
+      return m is string && m in ['TUNAI', 'EWALLET', 'DEBIT', 'TRANSFER', 'KREDIT'];
+    }
+
+    function isValidYearMonth(ym) {
+      return ym is string && ym.size() == 7 && ym.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
+    }
+
+    function isValidDateKey(dk) {
+      return dk is string && dk.size() == 10 && dk.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // Entity validators
+    function isValidUserSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.startYear is int && data.startYear >= 2020 && data.startYear <= 2050 &&
+             data.startMonth is int && data.startMonth >= 1 && data.startMonth <= 12 &&
+             data.defaultMonthlyBudget is int && data.defaultMonthlyBudget >= 0 && data.defaultMonthlyBudget <= 10000000000 &&
+             (!('cycleStartDay' in data) || (data.cycleStartDay is int && data.cycleStartDay >= 1 && data.cycleStartDay <= 28)) &&
+             (!('categoryBudgets' in data) || (data.categoryBudgets is map && data.categoryBudgets.size() <= 15)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidExpenseRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.amount is int && data.amount > 0 && data.amount <= 10000000000 &&
+             isValidCategory(data.category) &&
+             isValidSpendingType(data.spendingType) &&
+             isValidPaymentMethod(data.paymentMethod) &&
+             isValidDateKey(data.dateKey) &&
+             isValidYearMonth(data.yearMonth) &&
+             data.year is int && data.year >= 2020 && data.year <= 2050 &&
+             data.month is int && data.month >= 1 && data.month <= 12 &&
+             data.dayOfMonth is int && data.dayOfMonth >= 1 && data.dayOfMonth <= 31 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+             (!('recurringId' in data) || (data.recurringId is string && data.recurringId.size() <= 128 && data.recurringId.matches('^[a-zA-Z0-9_\\-]+$'))) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidMonthlyPlan(data, userId, docId) {
+      return data.userId is string && data.userId == userId &&
+             isValidYearMonth(data.yearMonth) && data.yearMonth == docId &&
+             (!('budgetOverride' in data) || (data.budgetOverride is int && data.budgetOverride >= 0 && data.budgetOverride <= 10000000000)) &&
+             (!('reflectionNote' in data) || (data.reflectionNote is string && data.reflectionNote.size() <= 500)) &&
+             (!('focusGoal' in data) || (data.focusGoal is string && data.focusGoal.size() <= 160)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidRecurringExpense(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.amount is int && data.amount > 0 && data.amount <= 10000000000 &&
+             isValidCategory(data.category) &&
+             isValidSpendingType(data.spendingType) &&
+             isValidPaymentMethod(data.paymentMethod) &&
+             data.dueDay is int && data.dueDay >= 1 && data.dueDay <= 31 &&
+             data.active is bool &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidIncomeRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.amount is int && data.amount > 0 && data.amount <= 10000000000 &&
+             isValidIncomeCategory(data.category) &&
+             isValidPaymentMethod(data.paymentMethod) &&
+             isValidDateKey(data.dateKey) &&
+             isValidYearMonth(data.yearMonth) &&
+             data.year is int && data.year >= 2020 && data.year <= 2050 &&
+             data.month is int && data.month >= 1 && data.month <= 12 &&
+             data.dayOfMonth is int && data.dayOfMonth >= 1 && data.dayOfMonth <= 31 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidSavingsCategory(cat) {
+      return cat in ['DARURAT', 'LIBURAN', 'PENDIDIKAN', 'GADGET', 'KENDARAAN', 'RUMAH', 'INVESTASI', 'LAINNYA'];
+    }
+
+    function isValidSavingsGoal(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.targetAmount is int && data.targetAmount > 0 && data.targetAmount <= 100000000000 &&
+             data.currentAmount is int && data.currentAmount >= 0 && data.currentAmount <= 100000000000 &&
+             isValidSavingsCategory(data.category) &&
+             (!('targetDateKey' in data) || isValidDateKey(data.targetDateKey)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // 1. User settings (profile/settings)
+    match /users/{userId}/profile/{docId} {
+      allow get: if isOwner(userId) && isValidId(docId) && docId == 'settings';
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) && isValidId(docId) && docId == 'settings' &&
+                       incoming().keys().hasAll(['userId', 'startYear', 'startMonth', 'defaultMonthlyBudget', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'startYear', 'startMonth', 'defaultMonthlyBudget', 'cycleStartDay', 'categoryBudgets', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidUserSettings(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(docId) && docId == 'settings' &&
+                       isValidUserSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['startYear', 'startMonth', 'defaultMonthlyBudget', 'cycleStartDay', 'categoryBudgets', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(docId) && docId == 'settings';
+    }
+
+    // 2. Expense records
+    match /users/{userId}/expenses/{expenseId} {
+      allow get: if isOwner(userId) && isValidId(expenseId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) && isValidId(expenseId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'amount', 'category', 'spendingType', 'paymentMethod', 'dateKey', 'yearMonth', 'year', 'month', 'dayOfMonth', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'amount', 'category', 'spendingType', 'paymentMethod', 'dateKey', 'yearMonth', 'year', 'month', 'dayOfMonth', 'note', 'recurringId', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidExpenseRecord(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(expenseId) &&
+                       isValidExpenseRecord(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'amount', 'category', 'spendingType', 'paymentMethod', 'dateKey', 'yearMonth', 'year', 'month', 'dayOfMonth', 'note', 'recurringId', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(expenseId);
+    }
+
+    // 2b. Income records
+    match /users/{userId}/incomes/{incomeId} {
+      allow get: if isOwner(userId) && isValidId(incomeId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) && isValidId(incomeId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'amount', 'category', 'paymentMethod', 'dateKey', 'yearMonth', 'year', 'month', 'dayOfMonth', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'amount', 'category', 'paymentMethod', 'dateKey', 'yearMonth', 'year', 'month', 'dayOfMonth', 'note', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidIncomeRecord(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(incomeId) &&
+                       isValidIncomeRecord(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'amount', 'category', 'paymentMethod', 'dateKey', 'yearMonth', 'year', 'month', 'dayOfMonth', 'note', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(incomeId);
+    }
+
+    // 3. Monthly evaluation notes & budget overrides
+    match /users/{userId}/monthlyEvaluations/{yearMonth} {
+      allow get: if isOwner(userId) && isValidYearMonth(yearMonth);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) && isValidYearMonth(yearMonth) &&
+                       incoming().keys().hasAll(['userId', 'yearMonth', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'yearMonth', 'budgetOverride', 'reflectionNote', 'focusGoal', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidMonthlyPlan(incoming(), userId, yearMonth);
+
+      allow update: if isOwner(userId) && isValidYearMonth(yearMonth) &&
+                       isValidMonthlyPlan(incoming(), userId, yearMonth) &&
+                       incoming().userId == existing().userId &&
+                       incoming().yearMonth == existing().yearMonth &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['budgetOverride', 'reflectionNote', 'focusGoal', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidYearMonth(yearMonth);
+    }
+
+    // 4. Recurring monthly expense templates
+    match /users/{userId}/recurringExpenses/{recurringId} {
+      allow get: if isOwner(userId) && isValidId(recurringId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) && isValidId(recurringId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'amount', 'category', 'spendingType', 'paymentMethod', 'dueDay', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'amount', 'category', 'spendingType', 'paymentMethod', 'dueDay', 'active', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidRecurringExpense(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(recurringId) &&
+                       isValidRecurringExpense(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'amount', 'category', 'spendingType', 'paymentMethod', 'dueDay', 'active', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(recurringId);
+    }
+
+    // 5. Savings goals
+    match /users/{userId}/savingsGoals/{goalId} {
+      allow get: if isOwner(userId) && isValidId(goalId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) && isValidId(goalId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'targetAmount', 'currentAmount', 'category', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'targetAmount', 'currentAmount', 'targetDateKey', 'category', 'note', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidSavingsGoal(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(goalId) &&
+                       isValidSavingsGoal(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'targetAmount', 'currentAmount', 'targetDateKey', 'category', 'note', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(goalId);
+    }
+  }
+}

@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">SakuTahun</string>
+    <string name="nav_dashboard">Ringkasan</string>
+    <string name="nav_transactions">Riwayat</string>
+    <string name="nav_savings">Tabungan</string>
+    <string name="nav_evaluation">Evaluasi</string>
+    <string name="nav_plan">Rencana</string>
+    <string name="action_add_expense">Catat Pengeluaran</string>
+    <string name="action_add_savings">Tambah Target Tabungan</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_edit">Ubah</string>
+    <string name="action_retry">Coba Lagi</string>
+    <string name="action_sign_in_google">Masuk dengan Google</string>
+    <string name="action_sign_out">Keluar Akun</string>
+    <string name="auth_headline">Kendalikan pengeluaran satu tahun ke depan.</string>
+    <string name="auth_subtitle">Catat harian dengan rapi, lihat evaluasi setiap bulan, dan pahami ke mana sebagian besar dana Anda mengalir.</string>
+    <string name="auth_feature_one">Catatan harian cepat &amp; tersimpan aman di cloud</string>
+    <string name="auth_feature_two">Evaluasi otomatis bulanan &amp; grafik tren 12 bulan</string>
+    <string name="auth_feature_three">Pantau kategori terbesar, rutin bulanan &amp; refleksi</string>
+    <string name="cd_auth_hero">Ilustrasi kalender pengeluaran tahunan</string>
+    <string name="cd_year_banner">Latar belakang kartu ringkasan pengeluaran</string>
+    <string name="cd_empty_expenses">Ilustrasi buku catatan kosong</string>
+    <string name="cd_prev_month">Bulan sebelumnya</string>
+    <string name="cd_next_month">Bulan berikutnya</string>
+    <string name="cd_close_sheet">Tutup formulir</string>
+    <string name="cd_clear_search">Bersihkan pencarian</string>
+    <string name="error_generic_load">Gagal memuat data. Periksa koneksi internet lalu coba lagi.</string>
+    <string name="error_sign_in_failed">Proses masuk Google belum berhasil. Silakan coba lagi.</string>
+</resources>

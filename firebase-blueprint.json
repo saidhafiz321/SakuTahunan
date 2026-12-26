@@ -1,0 +1,176 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Pengaturan periode 1 tahun, anggaran bulanan default, dan target anggaran per kategori milik pengguna.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID pemilik dokumen." },
+        "startYear": { "type": "integer", "description": "Tahun mulai periode 1 tahun." },
+        "startMonth": { "type": "integer", "description": "Bulan mulai periode 1 tahun (1-12)." },
+        "defaultMonthlyBudget": { "type": "integer", "description": "Anggaran pengeluaran bulanan default dalam Rupiah." },
+        "cycleStartDay": { "type": "integer", "description": "Tanggal mulai siklus bulan / tanggal gajian (1-28, default 1)." },
+        "categoryBudgets": { "type": "object", "description": "Peta opsional kode kategori ke target anggaran bulanan dalam Rupiah." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Waktu pembuatan dokumen dari FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Waktu pembaruan dokumen dari FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "startYear", "startMonth", "defaultMonthlyBudget", "createdAt", "updatedAt"]
+    },
+    "ExpenseRecord": {
+      "title": "ExpenseRecord",
+      "description": "Catatan pengeluaran individual milik pengguna.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID pemilik dokumen." },
+        "title": { "type": "string", "description": "Judul atau keperluan pengeluaran (1-80 karakter)." },
+        "amount": { "type": "integer", "description": "Nominal pengeluaran dalam Rupiah (> 0)." },
+        "category": {
+          "type": "string",
+          "enum": ["MAKANAN", "TRANSPORT", "BELANJA", "TAGIHAN", "HUNIAN", "KESEHATAN", "HIBURAN", "PENDIDIKAN", "CICILAN", "LAINNYA"],
+          "description": "Kategori pengeluaran."
+        },
+        "spendingType": {
+          "type": "string",
+          "enum": ["KEBUTUHAN", "KEINGINAN", "WAJIB"],
+          "description": "Klasifikasi sifat pengeluaran."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["TUNAI", "EWALLET", "DEBIT", "TRANSFER", "KREDIT"],
+          "description": "Metode pembayaran yang digunakan."
+        },
+        "dateKey": { "type": "string", "description": "Tanggal format YYYY-MM-DD." },
+        "yearMonth": { "type": "string", "description": "Bulan format YYYY-MM." },
+        "year": { "type": "integer", "description": "Tahun kalender." },
+        "month": { "type": "integer", "description": "Bulan kalender (1-12)." },
+        "dayOfMonth": { "type": "integer", "description": "Tanggal hari dalam bulan (1-31)." },
+        "note": { "type": "string", "description": "Catatan opsional maksimal 200 karakter." },
+        "recurringId": { "type": "string", "description": "ID referensi opsional pengeluaran rutin." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Waktu pembuatan dokumen dari FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Waktu pembaruan dokumen dari FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "amount", "category", "spendingType", "paymentMethod", "dateKey", "yearMonth", "year", "month", "dayOfMonth", "createdAt", "updatedAt"]
+    },
+    "MonthlyPlan": {
+      "title": "MonthlyPlan",
+      "description": "Rencana anggaran khusus dan catatan evaluasi refleksi per bulan (YYYY-MM).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID pemilik dokumen." },
+        "yearMonth": { "type": "string", "description": "Bulan format YYYY-MM." },
+        "budgetOverride": { "type": "integer", "description": "Override opsional anggaran bulanan dalam Rupiah." },
+        "reflectionNote": { "type": "string", "description": "Catatan refleksi evaluasi bulanan maksimal 500 karakter." },
+        "focusGoal": { "type": "string", "description": "Target perbaikan bulan berikutnya maksimal 160 karakter." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Waktu pembuatan dokumen dari FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Waktu pembaruan dokumen dari FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "yearMonth", "createdAt", "updatedAt"]
+    },
+    "RecurringExpense": {
+      "title": "RecurringExpense",
+      "description": "Template pengeluaran rutin bulanan seperti kos, internet, listrik, dan cicilan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID pemilik dokumen." },
+        "title": { "type": "string", "description": "Nama pengeluaran rutin (1-80 karakter)." },
+        "amount": { "type": "integer", "description": "Nominal rutin dalam Rupiah (> 0)." },
+        "category": {
+          "type": "string",
+          "enum": ["MAKANAN", "TRANSPORT", "BELANJA", "TAGIHAN", "HUNIAN", "KESEHATAN", "HIBURAN", "PENDIDIKAN", "CICILAN", "LAINNYA"],
+          "description": "Kategori pengeluaran rutin."
+        },
+        "spendingType": {
+          "type": "string",
+          "enum": ["KEBUTUHAN", "KEINGINAN", "WAJIB"],
+          "description": "Klasifikasi sifat pengeluaran."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["TUNAI", "EWALLET", "DEBIT", "TRANSFER", "KREDIT"],
+          "description": "Metode pembayaran default."
+        },
+        "dueDay": { "type": "integer", "description": "Hari jatuh tempo setiap bulan (1-31; pada bulan lebih pendek disesuaikan ke akhir bulan)." },
+        "active": { "type": "boolean", "description": "Status aktif pengeluaran rutin." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Waktu pembuatan dokumen dari FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Waktu pembaruan dokumen dari FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "amount", "category", "spendingType", "paymentMethod", "dueDay", "active", "createdAt", "updatedAt"]
+    },
+    "IncomeRecord": {
+      "title": "IncomeRecord",
+      "description": "Catatan pemasukan bulanan milik pengguna seperti gaji, bonus, freelance, dan hasil usaha.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID pemilik dokumen." },
+        "title": { "type": "string", "description": "Sumber atau keterangan pemasukan (1-80 karakter)." },
+        "amount": { "type": "integer", "description": "Nominal pemasukan dalam Rupiah (> 0)." },
+        "category": {
+          "type": "string",
+          "enum": ["GAJI", "BONUS", "FREELANCE", "BISNIS", "INVESTASI", "HADIAH"],
+          "description": "Kategori pemasukan."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["TUNAI", "EWALLET", "DEBIT", "TRANSFER", "KREDIT"],
+          "description": "Media penerima pemasukan."
+        },
+        "dateKey": { "type": "string", "description": "Tanggal format YYYY-MM-DD." },
+        "yearMonth": { "type": "string", "description": "Bulan format YYYY-MM." },
+        "year": { "type": "integer", "description": "Tahun kalender." },
+        "month": { "type": "integer", "description": "Bulan kalender (1-12)." },
+        "dayOfMonth": { "type": "integer", "description": "Tanggal hari dalam bulan (1-31)." },
+        "note": { "type": "string", "description": "Catatan opsional maksimal 200 karakter." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Waktu pembuatan dokumen dari FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Waktu pembaruan dokumen dari FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "amount", "category", "paymentMethod", "dateKey", "yearMonth", "year", "month", "dayOfMonth", "createdAt", "updatedAt"]
+    },
+    "SavingsGoal": {
+      "title": "SavingsGoal",
+      "description": "Target tabungan atau celengan milik pengguna.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID pemilik dokumen." },
+        "title": { "type": "string", "description": "Nama target tabungan (1-80 karakter)." },
+        "targetAmount": { "type": "integer", "description": "Target nominal tabungan dalam Rupiah (> 0)." },
+        "currentAmount": { "type": "integer", "description": "Saldo tabungan terkumpul dalam Rupiah (>= 0)." },
+        "targetDateKey": { "type": "string", "description": "Tanggal target opsional format YYYY-MM-DD." },
+        "category": {
+          "type": "string",
+          "enum": ["DARURAT", "LIBURAN", "PENDIDIKAN", "GADGET", "KENDARAAN", "RUMAH", "INVESTASI", "LAINNYA"],
+          "description": "Kategori tujuan tabungan."
+        },
+        "note": { "type": "string", "description": "Catatan opsional maksimal 200 karakter." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Waktu pembuatan dokumen dari FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Waktu pembaruan dokumen dari FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "targetAmount", "currentAmount", "category", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Pengaturan 1 tahun dan anggaran default pengguna (docId: settings)."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseRecord" },
+      "description": "Koleksi catatan pengeluaran milik pengguna."
+    },
+    "/users/{userId}/incomes/{incomeId}": {
+      "schema": { "$ref": "#/entities/IncomeRecord" },
+      "description": "Koleksi catatan pemasukan milik pengguna."
+    },
+    "/users/{userId}/monthlyEvaluations/{yearMonth}": {
+      "schema": { "$ref": "#/entities/MonthlyPlan" },
+      "description": "Rencana anggaran khusus dan catatan evaluasi bulanan pengguna."
+    },
+    "/users/{userId}/recurringExpenses/{recurringId}": {
+      "schema": { "$ref": "#/entities/RecurringExpense" },
+      "description": "Daftar template pengeluaran tetap bulanan milik pengguna."
+    },
+    "/users/{userId}/savingsGoals/{goalId}": {
+      "schema": { "$ref": "#/entities/SavingsGoal" },
+      "description": "Koleksi target tabungan / celengan milik pengguna."
+    }
+  }
+}
